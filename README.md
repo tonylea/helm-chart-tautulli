@@ -31,6 +31,26 @@ Tautulli reads Plex only through its API, so it mounts no media.
 | `httpRoute.enabled` | `false` |
 | `httpRoute.parentRefs` | none; required when enabled |
 | `httpRoute.hostnames` | none |
+| `metrics.enabled` | `false` |
+| `metrics.image.tag` | `v0.8.0` |
+| `metrics.resources` | none |
+
+### Metrics
+
+`metrics.enabled` runs [json_exporter](https://github.com/prometheus-community/json_exporter), `quay.io/prometheuscommunity/json-exporter`, beside Tautulli, with a PodMonitor that scrapes it.
+On each scrape it reads Tautulli's `get_activity` API and exposes:
+
+| Metric | Value |
+| --- | --- |
+| `tautulli_stream_count` | Streams playing |
+| `tautulli_stream_count_direct_play` | Streams direct playing |
+| `tautulli_stream_count_direct_stream` | Streams direct streaming |
+| `tautulli_stream_count_transcode` | Streams transcoding |
+| `tautulli_total_bandwidth_kbps` | Bandwidth of all streams |
+| `tautulli_lan_bandwidth_kbps` | Bandwidth of streams on the local network |
+| `tautulli_wan_bandwidth_kbps` | Bandwidth of remote streams |
+
+It sends `settingsSecret`'s `API_KEY` as the `X-Api-Key` header, so it needs `settingsSecret` with that key.
 
 ### Settings
 
@@ -58,6 +78,7 @@ The image's `PUID` and `PGID` aren't used.
 
 - A storage class for `/config`, the cluster's default unless named.
 - The Gateway API's `HTTPRoute` CRD, when `httpRoute.enabled` is set.
+- The Prometheus Operator's `PodMonitor` CRD, when `metrics.enabled` is set.
 
 ## Usage
 

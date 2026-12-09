@@ -12,6 +12,7 @@
     "package-lock.json"
   ],
   "words": [
+    "apikey",
     "appVersion",
     "commitlint",
     "datadir",
@@ -22,6 +23,8 @@
     "kubeconform",
     "nindent",
     "PGID",
+    "podmonitor",
+    "prometheuscommunity",
     "PUID",
     "secretlint",
     "tautulli",
