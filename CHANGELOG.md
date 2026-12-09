@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file. See [commit-and-tag-version](https://github.com/absolute-version/commit-and-tag-version) for commit guidelines.
 
+## [2.1.0](https://github.com/tonylea/helm-chart-tautulli/compare/v2.0.1...v2.1.0) (2026-12-09)
+
+### Features
+
+* export Tautulli's current activity as Prometheus metrics ([98b7324](https://github.com/tonylea/helm-chart-tautulli/commit/98b732447f3bdc866ccd3fdefc8011285c9d22eb))
+
 ## [2.0.1](https://github.com/tonylea/helm-chart-tautulli/compare/v2.0.0...v2.0.1) (2026-11-26)
 
 ### Bug Fixes
