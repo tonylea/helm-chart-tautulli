@@ -1,0 +1,40 @@
+{{- if .Values.metrics.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ .Release.Name }}-metrics
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "tautulli.labels" . | nindent 4 }}
+data:
+  config.yml: |
+    modules:
+      activity:
+        http_client_config:
+          http_headers:
+            X-Api-Key:
+              files:
+                - /etc/json-exporter/api-key
+        metrics:
+          - name: tautulli_stream_count
+            help: Streams playing on the Plex server
+            path: "{ .response.data.stream_count }"
+          - name: tautulli_stream_count_direct_play
+            help: Streams direct playing
+            path: "{ .response.data.stream_count_direct_play }"
+          - name: tautulli_stream_count_direct_stream
+            help: Streams direct streaming
+            path: "{ .response.data.stream_count_direct_stream }"
+          - name: tautulli_stream_count_transcode
+            help: Streams transcoding
+            path: "{ .response.data.stream_count_transcode }"
+          - name: tautulli_total_bandwidth_kbps
+            help: Bandwidth of all streams, in kbps
+            path: "{ .response.data.total_bandwidth }"
+          - name: tautulli_lan_bandwidth_kbps
+            help: Bandwidth of streams on the local network, in kbps
+            path: "{ .response.data.lan_bandwidth }"
+          - name: tautulli_wan_bandwidth_kbps
+            help: Bandwidth of remote streams, in kbps
+            path: "{ .response.data.wan_bandwidth }"
+{{- end }}

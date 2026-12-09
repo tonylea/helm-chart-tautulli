@@ -33,3 +33,9 @@ httpRoute:
   enabled: false
   parentRefs: []
   hostnames: []
+
+metrics:
+  enabled: false
+  image:
+    tag: v0.8.0
+  resources: {}

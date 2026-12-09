@@ -1,3 +1,6 @@
+{{- if and .Values.metrics.enabled (not .Values.settingsSecret) }}
+{{- fail "metrics.enabled needs settingsSecret, with API_KEY in it" }}
+{{- end }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -64,6 +67,20 @@ spec:
           volumeMounts:
             - name: config
               mountPath: /config
+        {{- if .Values.metrics.enabled }}
+        - name: metrics
+          image: "quay.io/prometheuscommunity/json-exporter:{{ .Values.metrics.image.tag }}"
+          args: [--config.file=/etc/json-exporter/config.yml]
+          ports:
+            - name: metrics
+              containerPort: 7979
+          resources:
+            {{- toYaml .Values.metrics.resources | nindent 12 }}
+          volumeMounts:
+            - name: metrics
+              mountPath: /etc/json-exporter
+              readOnly: true
+        {{- end }}
       {{- with .Values.affinity }}
       affinity:
         {{- toYaml . | nindent 8 }}
@@ -72,3 +89,15 @@ spec:
         - name: config
           persistentVolumeClaim:
             claimName: {{ .Release.Name }}-config
+        {{- if .Values.metrics.enabled }}
+        - name: metrics
+          projected:
+            sources:
+              - configMap:
+                  name: {{ .Release.Name }}-metrics
+              - secret:
+                  name: {{ .Values.settingsSecret }}
+                  items:
+                    - key: API_KEY
+                      path: api-key
+        {{- end }}

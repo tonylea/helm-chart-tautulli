@@ -1,0 +1,112 @@
+suite: Metrics
+release:
+  name: tautulli
+templates:
+  - templates/deployment.yaml
+  - templates/metrics-configmap.yaml
+  - templates/podmonitor.yaml
+tests:
+  - it: adds nothing by default
+    asserts:
+      - lengthEqual:
+          path: spec.template.spec.containers
+          count: 1
+        template: templates/deployment.yaml
+      - hasDocuments:
+          count: 0
+        template: templates/metrics-configmap.yaml
+      - hasDocuments:
+          count: 0
+        template: templates/podmonitor.yaml
+
+  - it: refuses to turn on without the settings Secret holding the API key
+    set:
+      metrics.enabled: true
+    asserts:
+      - failedTemplate:
+          errorMessage: metrics.enabled needs settingsSecret, with API_KEY in it
+        template: templates/deployment.yaml
+
+  - it: runs json_exporter beside Tautulli, given its config and the API key
+    set:
+      metrics.enabled: true
+      settingsSecret: tautulli-settings
+    template: templates/deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[1]
+          value:
+            name: metrics
+            image: quay.io/prometheuscommunity/json-exporter:v0.8.0
+            args: [--config.file=/etc/json-exporter/config.yml]
+            ports:
+              - name: metrics
+                containerPort: 7979
+            resources: {}
+            volumeMounts:
+              - name: metrics
+                mountPath: /etc/json-exporter
+                readOnly: true
+      - contains:
+          path: spec.template.spec.volumes
+          content:
+            name: metrics
+            projected:
+              sources:
+                - configMap:
+                    name: tautulli-metrics
+                - secret:
+                    name: tautulli-settings
+                    items:
+                      - key: API_KEY
+                        path: api-key
+
+  - it: uses the exporter's image tag and resources when set
+    set:
+      metrics.enabled: true
+      metrics.image.tag: v0.7.0
+      metrics.resources.requests.cpu: 1m
+      settingsSecret: tautulli-settings
+    template: templates/deployment.yaml
+    asserts:
+      - equal:
+          path: spec.template.spec.containers[1].image
+          value: quay.io/prometheuscommunity/json-exporter:v0.7.0
+      - equal:
+          path: spec.template.spec.containers[1].resources
+          value:
+            requests:
+              cpu: 1m
+
+  - it: sends the API key as the X-Api-Key header, read from its file
+    set:
+      metrics.enabled: true
+      settingsSecret: tautulli-settings
+    template: templates/metrics-configmap.yaml
+    asserts:
+      - matchRegex:
+          path: data["config.yml"]
+          pattern: "X-Api-Key:\\n\\s+files:\\n\\s+- /etc/json-exporter/api-key"
+      - notMatchRegex:
+          path: data["config.yml"]
+          pattern: apikey
+
+  - it: scrapes Tautulli's activity through the exporter
+    set:
+      metrics.enabled: true
+      settingsSecret: tautulli-settings
+    template: templates/podmonitor.yaml
+    asserts:
+      - equal:
+          path: spec.selector.matchLabels
+          value:
+            app.kubernetes.io/name: tautulli
+            app.kubernetes.io/instance: tautulli
+      - equal:
+          path: spec.podMetricsEndpoints
+          value:
+            - port: metrics
+              path: /probe
+              params:
+                module: [activity]
+                target: ["http://localhost:8181/api/v2?cmd=get_activity"]
